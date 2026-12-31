@@ -12,6 +12,8 @@ pub mod imp {
     use super::*;
     use std::sync::Mutex;
 
+    use std::os::windows::ffi::OsStringExt;
+
     use windows_sys::Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
         System::Registry::{RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_SZ},
