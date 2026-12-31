@@ -159,3 +159,9 @@ mod tests {
         assert!(rss > 1_000_000 && rss < 8_000_000_000, "{rss}");
     }
 }
+
+/// Resident set size on platforms without `/proc` (the monitor uses sysinfo there instead).
+#[cfg(not(target_os = "linux"))]
+pub fn resident_bytes() -> Option<u64> {
+    None
+}
