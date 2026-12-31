@@ -1,0 +1,95 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, Badge, Btn, PageHeader, Select, Switch, SettingRow } from "../components/widgets.slint";
+
+export component SettingsPage inherits VerticalLayout {
+    spacing: 14px;
+    PageHeader {
+        title: "Application Settings";
+        subtitle: "Settings are stored in the local database. No account, no telemetry, no cloud.";
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        vertical-stretch: 1;
+        // Recognition
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 4px;
+                CardTitle { icon: Ic.sparkles; title: "Recognition"; icon-gradient: Theme.grad-blue-diag; }
+                SettingRow {
+                    title: "Auto-detect language";
+                    description: "Use TinyLID to pick the language from the first seconds of speech.";
+                    Switch { checked: Store.cfg-auto-detect; toggled(v) => { Store.cfg-auto-detect = v; Store.set-change(); } }
+                }
+                SettingRow {
+                    title: "Low CPU mode";
+                    description: "TinyASR re-decodes the open sentence less often — cooler, quieter laptops.";
+                    Switch { checked: Store.cfg-low-cpu; toggled(v) => { Store.cfg-low-cpu = v; Store.set-change(); } }
+                }
+                SettingRow {
+                    title: "Inference threads";
+                    description: "0 = automatic (one per logical core, capped at 4).";
+                    Select {
+                        options: ["Automatic", "1", "2", "3", "4"];
+                        index: Store.cfg-threads;
+                        preferred-width: 150px;
+                        selected(i) => { Store.cfg-threads = i; Store.set-change(); }
+                    }
+                }
+                SettingRow {
+                    title: "Beam width";
+                    description: "Higher is more accurate but slower (file transcription only).";
+                    Select {
+                        options: ["1 (fastest)", "2", "4 (recommended)", "8"];
+                        index: Store.cfg-beam == 1 ? 0 : Store.cfg-beam == 2 ? 1 : Store.cfg-beam == 8 ? 3 : 2;
+                        preferred-width: 160px;
+                        selected(i) => { Store.cfg-beam = i == 0 ? 1 : i == 1 ? 2 : i == 3 ? 8 : 4; Store.set-change(); }
+                    }
+                }
+                VerticalLayout { vertical-stretch: 1; }
+            }
+        }
+        // Windows + data
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 14px;
+            Card {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    CardTitle { icon: Ic.cog; title: "Windows"; icon-gradient: Theme.grad-purple; }
+                    SettingRow {
+                        title: "Start with Windows";
+                        description: Store.cfg-autostart-supported ? "Adds Vaani Studio to your sign-in startup items." : "Available on Windows only.";
+                        Switch { checked: Store.cfg-autostart; enabled: Store.cfg-autostart-supported; toggled(v) => { Store.cfg-autostart = v; Store.set-change(); } }
+                    }
+                    SettingRow {
+                        title: "Start minimized";
+                        description: "Open in the background so recording is one click away.";
+                        Switch { checked: Store.cfg-start-minimized; enabled: Store.cfg-autostart; toggled(v) => { Store.cfg-start-minimized = v; Store.set-change(); } }
+                    }
+                }
+            }
+            Card {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    CardTitle { icon: Ic.database; title: "Local Data"; icon-gradient: Theme.grad-green; }
+                    Text { text: Store.cfg-record-count + " transcripts  •  database " + Store.cfg-db-size; font-family: Theme.font; font-size: 12px; color: Theme.text-2; }
+                    Text { text: Store.cfg-data-dir; font-family: Theme.font; font-size: 11px; color: Theme.text-3; overflow: elide; }
+                    HorizontalLayout { padding: 0; spacing: 8px;
+                        Btn { text: "Backup…"; kind: "secondary"; show-icon: true; icon: Ic.archive; clicked => { Store.db-backup(); } }
+                        Btn { text: "Restore…"; kind: "secondary"; show-icon: true; icon: Ic.archive-restore; clicked => { Store.db-restore(); } }
+                    }
+                    Rectangle { height: 1px; background: Theme.line; }
+                    Text { text: "Delete all transcripts and audio-file records. Installed models are kept."; font-family: Theme.font; font-size: 11px; color: Theme.text-3; wrap: word-wrap; }
+                    Btn { text: "Delete All Data…"; kind: "danger"; show-icon: true; icon: Ic.trash; clicked => { Store.db-delete-all(); } }
+                    VerticalLayout { vertical-stretch: 1; }
+                }
+            }
+        }
+    }
+}

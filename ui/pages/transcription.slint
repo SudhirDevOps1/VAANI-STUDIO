@@ -1,0 +1,187 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, IconTile, Badge, Bar, Btn, PageHeader, EmptyState, Select, Switch } from "../components/widgets.slint";
+
+export component TranscriptionStudio inherits VerticalLayout {
+    spacing: 16px;
+    PageHeader {
+        title: "Audio Transcription";
+        subtitle: "Transcribe recordings offline. Files are decoded locally with Symphonia — WAV, MP3, FLAC, OGG and M4A.";
+        Text { text: "Language"; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+        Select {
+            options: Store.tx-langs;
+            index: Store.tx-lang-idx;
+            enabled: !Store.tx-auto-detect;
+            preferred-width: 150px;
+            selected(i) => { Store.tx-select-lang(i); }
+        }
+        Text { text: "Auto detect"; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+        Switch { checked: Store.tx-auto-detect; toggled(v) => { Store.tx-toggle-auto(v); } }
+        Rectangle { width: 8px; }
+        Btn { text: "Add Files"; kind: "secondary"; show-icon: true; icon: Ic.plus; clicked => { Store.tx-browse(); } }
+        Btn { text: "Transcribe All"; kind: "primary"; show-icon: true; icon: Ic.sparkles; enabled: Store.tx-files.length > 0 && !Store.engine-busy; clicked => { Store.tx-transcribe(); } }
+        Btn { text: Store.tx-status == "Paused" ? "Resume" : "Pause"; kind: "secondary"; show-icon: true; icon: Ic.pause; enabled: Store.engine-busy && Store.tx-status != "Paused"; clicked => { Store.tx-pause-resume(); } }
+        Btn { text: "Cancel"; kind: "danger"; show-icon: true; icon: Ic.x; enabled: Store.engine-busy; clicked => { Store.tx-cancel(); } }
+        Btn { text: "Clear"; kind: "ghost"; enabled: Store.tx-files.length > 0 && !Store.engine-busy; clicked => { Store.tx-clear(); } }
+    }
+
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        // Queue + playback
+        VerticalLayout {
+            width: 420px;
+            horizontal-stretch: 0;
+            spacing: 16px;
+            Card {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        height: 32px; padding: 0; spacing: 10px;
+                        CardTitle { icon: Ic.list-music; title: "Queue"; icon-gradient: Theme.grad-blue-diag; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: Store.tx-files.length + " file" + (Store.tx-files.length == 1 ? "" : "s"); font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; }
+                    }
+                    if Store.tx-files.length == 0: EmptyState {
+                        title: "No audio files";
+                        description: "Click “Add Files” or drop recordings on the dashboard drop zone.";
+                        icon: Ic.file-audio;
+                    }
+                    for f[i] in Store.tx-files: Rectangle {
+                        height: 72px;
+                        border-radius: 10px;
+                        background: i == Store.tx-active-idx ? #16225a : (row.has-hover ? Theme.bg-hover : #0b1130);
+                        border-width: 1px;
+                        border-color: i == Store.tx-active-idx ? Theme.blue : Theme.line;
+                        animate background { duration: 120ms; }
+                        row := TouchArea { mouse-cursor: pointer; clicked => { Store.tx-select(i); } }
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 8px; padding-top: 10px; padding-bottom: 10px;
+                            spacing: 12px;
+                            IconTile { icon: Ic.file-audio; gradient: f.status == "error" ? Theme.grad-red : f.status == "done" ? Theme.grad-green : Theme.grad-blue; size: 36px; icon-size: 18px; y: (parent.height - self.height) / 2; }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 4px;
+                                Text { text: f.name; font-family: Theme.font; font-size: 13px; font-weight: 500; color: Theme.text-1; overflow: elide; }
+                                HorizontalLayout {
+                                    padding: 0; spacing: 8px; alignment: start;
+                                    Text { text: f.duration; font-family: Theme.font; font-size: 11px; color: Theme.text-3; vertical-alignment: center; }
+                                    Text { text: f.error == "" ? f.status : f.error; font-family: Theme.font; font-size: 11px; color: f.status == "error" ? Theme.danger : Theme.text-3; vertical-alignment: center; overflow: elide; }
+                                }
+                                if f.status == "transcribing" || f.status == "decoding": Bar { value: f.progress; fill: Theme.grad-cyan; bar-height: 4px; }
+                            }
+                            Rectangle {
+                                width: 28px; height: 28px; border-radius: 6px;
+                                background: del.has-hover ? #2a1a3a : transparent;
+                                y: (parent.height - self.height) / 2;
+                                del := TouchArea { mouse-cursor: pointer; clicked => { Store.tx-remove(i); } }
+                                Image { source: Ic.x; width: 14px; height: 14px; colorize: Theme.text-3; }
+                            }
+                        }
+                    }
+                }
+            }
+            // Playback
+            Card {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        height: 30px; padding: 0; spacing: 10px;
+                        CardTitle { icon: Ic.circle-play; title: "Playback"; icon-gradient: Theme.grad-purple; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: Store.tx-active-name == "" ? "Select a file to preview" : Store.tx-active-name; font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; overflow: elide; }
+                    }
+                    // waveform
+                    Rectangle {
+                        height: 64px;
+                        border-radius: 8px;
+                        background: #0a1030;
+                        clip: true;
+                        HorizontalLayout {
+                            x: 6px; width: parent.width - 12px; height: parent.height; padding: 0; spacing: 2px;
+                            for p[i] in Store.tx-waveform: Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                height: max(3px, parent.height * clamp(p, 0, 1));
+                                width: 3px;
+                                border-radius: 1.5px;
+                                background: (i / Store.tx-waveform.length) < Store.tx-position-f ? Theme.blue-2 : #27346f;
+                            }
+                        }
+                        Rectangle { // playhead
+                            x: 6px + (parent.width - 12px) * Store.tx-position-f;
+                            width: 2px; height: parent.height; background: white;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Store.tx-seek(self.mouse-x / self.width); }
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 36px; padding: 0; spacing: 10px;
+                        Rectangle {
+                            width: 36px; height: 36px; border-radius: 18px;
+                            background: Theme.grad-blue;
+                            TouchArea { mouse-cursor: pointer; enabled: Store.tx-can-play; clicked => { Store.tx-play(); } }
+                            Image { source: Store.tx-playing ? Ic.pause : Ic.play; width: 16px; height: 16px; colorize: white; }
+                        }
+                        Text { text: Store.tx-position; font-family: Theme.font; font-size: 13px; color: Theme.text-1; vertical-alignment: center; }
+                        Text { text: "/ " + Store.tx-duration; font-family: Theme.font; font-size: 13px; color: Theme.text-3; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Text { text: Store.tx-status; font-family: Theme.font; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                    }
+                }
+            }
+        }
+        // Transcript output
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout {
+                    height: 32px; padding: 0; spacing: 10px;
+                    CardTitle { icon: Ic.file-text; title: "Transcript"; icon-gradient: Theme.grad-cyan; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Bar { value: Store.tx-progress; fill: Theme.grad-cyan; width: 160px; y: (parent.height - self.height) / 2; }
+                    Text { text: round(Store.tx-progress * 100) + "%"; font-family: Theme.font; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.radius;
+                    background: #0a1030;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
+                    if Store.tx-transcript == "": EmptyState {
+                        title: "Transcript will appear here";
+                        description: "Add files to the queue and press Transcribe All. Each completed file is saved to History automatically.";
+                        icon: Ic.scan;
+                    }
+                    Flickable {
+                        content-height: txt.preferred-height + 40px;
+                        content-width: self.width - 40px;
+                        txt := Text {
+                            x: 20px; y: 20px;
+                            text: Store.tx-transcript;
+                            font-family: Theme.font; font-size: 15px; color: Theme.text-1;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px; padding: 0; spacing: 8px;
+                    Text { text: "Export as"; font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; }
+                    Btn { text: "TXT";  kind: "secondary"; enabled: Store.tx-transcript != ""; clicked => { Store.tx-export("txt"); } }
+                    Btn { text: "SRT";  kind: "secondary"; enabled: Store.tx-transcript != ""; clicked => { Store.tx-export("srt"); } }
+                    Btn { text: "JSON"; kind: "secondary"; enabled: Store.tx-transcript != ""; clicked => { Store.tx-export("json"); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn { text: "Open in Editor"; kind: "primary"; show-icon: true; icon: Ic.square-pen; enabled: Store.tx-transcript != ""; clicked => { Store.tx-open-editor(); } }
+                }
+            }
+        }
+    }
+}

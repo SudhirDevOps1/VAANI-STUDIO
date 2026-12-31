@@ -1,0 +1,90 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, Badge, Bar, Btn, PageHeader, Select, Slider, Switch, SettingRow } from "../components/widgets.slint";
+
+export component AudioSettings inherits VerticalLayout {
+    spacing: 14px;
+    PageHeader {
+        title: "Audio Settings";
+        subtitle: "Choose the microphone used for live typing. Changes apply to the next recording.";
+        Btn { text: "Refresh Devices"; kind: "secondary"; show-icon: true; icon: Ic.refresh; clicked => { Store.as-refresh(); } }
+    }
+    Card {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 6px;
+            CardTitle { icon: Ic.settings-2; title: "Input Device"; icon-gradient: Theme.grad-blue-diag; }
+            SettingRow {
+                title: "Microphone";
+                description: Store.as-device-info == "" ? "No device information" : Store.as-device-info;
+                Select {
+                    options: Store.as-devices;
+                    index: Store.as-device-idx;
+                    preferred-width: 320px;
+                    selected(i) => { Store.as-select-device(i); }
+                }
+            }
+            SettingRow {
+                title: "Input gain";
+                description: "Software boost applied before recognition. Leave at 1.0× unless your microphone is very quiet.";
+                Slider {
+                    minimum: 0.5;
+                    maximum: 3;
+                    value: Store.as-input-gain;
+                    slider-width: 180px;
+                    moved(v) => { Store.as-input-gain = v; Store.set-change(); }
+                }
+                Text { text: round(Store.as-input-gain * 10) / 10 + "×"; font-family: Theme.font; font-size: 13px; color: Theme.text-1; vertical-alignment: center; }
+            }
+            SettingRow {
+                title: "Buffer size";
+                description: "Larger buffers are gentler on the CPU; smaller ones show text sooner.";
+                Select {
+                    options: ["100 ms", "200 ms", "400 ms"];
+                    index: Store.as-buffer-ms == 100 ? 0 : Store.as-buffer-ms == 400 ? 2 : 1;
+                    preferred-width: 140px;
+                    selected(i) => { Store.as-buffer-ms = i == 0 ? 100 : i == 2 ? 400 : 200; Store.set-change(); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        vertical-stretch: 1;
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                HorizontalLayout { height: 32px; padding: 0; spacing: 10px;
+                    CardTitle { icon: Ic.mic; title: "Microphone Test"; icon-gradient: Theme.grad-green; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: Store.as-monitor ? "Stop Test" : "Test Microphone";
+                        kind: Store.as-monitor ? "danger" : "primary";
+                        show-icon: true;
+                        icon: Store.as-monitor ? Ic.square : Ic.mic;
+                        clicked => { Store.as-test-level(!Store.as-monitor); }
+                    }
+                }
+                Text { text: "Speak normally — the meter should peak around 60–90%. This test does not run recognition."; font-family: Theme.font; font-size: 12px; color: Theme.text-3; wrap: word-wrap; }
+                Bar { value: Store.as-level; fill: Store.as-level > 0.95 ? Theme.grad-red : Theme.grad-green; bar-height: 14px; }
+                Text { text: round(Store.as-level * 100) + "%"; font-family: Theme.font; font-size: 22px; font-weight: 700; color: white; }
+                VerticalLayout { vertical-stretch: 1; }
+                if Store.as-device-idx < 0: Badge { text: "No microphone found"; kind: "danger"; }
+            }
+        }
+        Card {
+            width: 420px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: "How audio is handled"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.text-2; }
+                Text {
+                    text: "• Audio is captured in small bounded chunks and converted to 16 kHz mono.\n• The buffer between capture and recognition is capped, so long sessions never grow in memory.\n• If the microphone is unplugged, recording stops and the transcript is kept.\n• Nothing is written to disk unless you press Save.";
+                    font-family: Theme.font; font-size: 12px; color: Theme.text-3; wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

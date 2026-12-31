@@ -1,0 +1,230 @@
+// Shared application state exposed to Rust. Every page reads from this global so
+// the data flow stays one-directional: Rust updates the store, Slint renders it.
+export struct HistoryItem {
+    id: int,
+    name: string,
+    date: string,
+    duration: string,
+    lang: string,
+    kind: int,        // 0 = live session, 1 = audio file
+    words: int,
+}
+
+export struct LanguageChip {
+    code: string,
+    name: string,
+    installed: bool,
+}
+
+export struct TxFile {
+    path: string,
+    name: string,
+    status: string,   // queued | decoding | transcribing | done | error | cancelled
+    progress: float,  // 0..1
+    duration: string,
+    error: string,
+}
+
+export struct ModelItem {
+    id: int,
+    name: string,
+    langs: string,
+    size: string,
+    state: string,    // installed | downloading | not-installed | corrupted
+    installed: bool,
+    progress: float,
+}
+
+export struct LangInfo {
+    code: string,
+    name: string,
+    model: string,
+    installed: bool,
+}
+
+export struct Notification {
+    id: int,
+    text: string,
+    time: string,
+    kind: int, // 0 info, 1 success, 2 error
+}
+
+export global Store {
+    // Navigation
+    in-out property <int> current-page: 0;
+    in-out property <bool> notifications-open: false;
+    in-out property <[Notification]> notifications;
+
+    // Dashboard (all values come from the database — empty state when there are no records)
+    in-out property <bool> has-records: false;
+    in-out property <string> kpi-lang: "—";
+    in-out property <bool> kpi-lang-auto: false;
+    in-out property <string> kpi-total: "0";
+    in-out property <string> kpi-total-trend: "";
+    in-out property <string> kpi-audio: "0 MB";
+    in-out property <string> kpi-audio-trend: "";
+    in-out property <string> kpi-wpm: "—";
+    in-out property <[HistoryItem]> recent;
+    in-out property <[float]> kpi-days: [0, 0, 0, 0, 0, 0, 0];
+    in-out property <[float]> kpi-wpm-history: [0, 0, 0, 0, 0, 0, 0];
+    in-out property <float> kpi-audio-week-frac: 0;
+    in-out property <[LanguageChip]> languages;
+    in-out property <float> sys-cpu: 0;
+    in-out property <float> sys-mem: 0;
+    in-out property <float> sys-disk: 0;
+    in-out property <string> engine-status: "Ready";
+    in-out property <bool> engine-busy: false;
+
+    // Live voice typing
+    in-out property <string> live-state: "idle";   // idle | loading | recording | paused
+    in-out property <string> live-status: "Microphone off";
+    in-out property <string> live-timer: "00:00:00";
+    in-out property <string> live-final: "";
+    in-out property <string> live-partial: "";
+    in-out property <string> live-note: "";
+    in-out property <float> live-level: 0;
+    in-out property <[float]> live-bars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    in-out property <[string]> live-devices;
+    in-out property <int> live-device-idx: -1;
+    in-out property <[string]> live-langs;
+    in-out property <int> live-lang-idx: 0;
+    in-out property <bool> live-auto-detect: false;
+    in-out property <string> live-model-hint: "";
+
+    // Audio transcription
+    in-out property <[TxFile]> tx-files;
+    in-out property <[string]> tx-langs;
+    in-out property <int> tx-lang-idx: 0;
+    in-out property <bool> tx-auto-detect: false;
+    in-out property <string> tx-status: "No files queued";
+    in-out property <float> tx-progress: 0;
+    in-out property <[float]> tx-waveform: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    in-out property <string> tx-transcript: "";
+    in-out property <string> tx-active-name: "";
+    in-out property <string> tx-duration: "00:00";
+    in-out property <string> tx-position: "00:00";
+    in-out property <float> tx-position-f: 0;
+    in-out property <bool> tx-playing: false;
+    in-out property <bool> tx-can-play: false;
+    in-out property <int> tx-active-idx: -1;
+
+    // Transcript editor
+    in-out property <string> ed-title: "Untitled transcript";
+    in-out property <string> ed-text: "";
+    in-out property <string> ed-meta: "Not saved yet";
+    in-out property <int> ed-record-id: -1;
+    in-out property <bool> ed-dirty: false;
+    in-out property <bool> ed-can-undo: false;
+    in-out property <bool> ed-can-redo: false;
+    in-out property <string> ed-search: "";
+    in-out property <string> ed-replace: "";
+    in-out property <string> ed-match-info: "";
+    in-out property <[string]> ed-segments;
+
+    // History
+    in-out property <[HistoryItem]> hist-items;
+    in-out property <string> hist-query: "";
+    in-out property <string> hist-summary: "";
+
+    // Models
+    in-out property <[ModelItem]> mdl-items;
+    in-out property <string> mdl-storage: "";
+    in-out property <string> mdl-dir: "";
+    in-out property <string> mdl-active: "None loaded";
+
+    // Languages
+    in-out property <[LangInfo]> lang-items;
+
+    // Audio settings
+    in-out property <[string]> as-devices;
+    in-out property <int> as-device-idx: -1;
+    in-out property <string> as-device-info: "";
+    in-out property <float> as-input-gain: 1;
+    in-out property <bool> as-monitor: false;
+    in-out property <float> as-level: 0;
+    in-out property <int> as-buffer-ms: 200;
+
+    // Performance
+    in-out property <float> perf-cpu: 0;
+    in-out property <float> perf-mem: 0;
+    in-out property <string> perf-app-cpu: "0.0 %";
+    in-out property <string> perf-app-mem: "0 MB";
+    in-out property <string> perf-threads: "0";
+    in-out property <string> perf-rtf: "—";
+    in-out property <string> perf-uptime: "00:00:00";
+    in-out property <[float]> perf-history: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    // Settings
+    in-out property <bool> cfg-autostart: false;
+    in-out property <bool> cfg-start-minimized: false;
+    in-out property <bool> cfg-close-to-tray: false;
+    in-out property <bool> cfg-low-cpu: false;
+    in-out property <bool> cfg-auto-detect: false;
+    in-out property <int> cfg-threads: 0;
+    in-out property <int> cfg-beam: 4;
+    in-out property <string> cfg-data-dir: "";
+    in-out property <string> cfg-db-size: "";
+    in-out property <string> cfg-record-count: "";
+    in-out property <bool> cfg-autostart-supported: false;
+    in-out property <string> app-version: "0.1.0";
+
+    // Global shortcuts handled in Slint: Ctrl+1..9 navigation, Ctrl+F search in editor.
+    callback nav(int);
+    callback open-notifications();
+    callback live-start();
+    callback live-pause-resume();
+    callback live-stop();
+    callback live-clear();
+    callback live-copy();
+    callback live-save();
+    callback live-select-device(int);
+    callback live-select-lang(int);
+    callback live-toggle-auto(bool);
+    callback tx-browse();
+    callback files-dropped(string);
+    callback tx-select-lang(int);
+    callback tx-toggle-auto(bool);
+    callback tx-remove(int);
+    callback tx-clear();
+    callback tx-transcribe();
+    callback tx-cancel();
+    callback tx-pause-resume();
+    callback tx-select(int);
+    callback tx-export(string);
+    callback tx-play();
+    callback tx-seek(float);
+    callback tx-open-editor();
+    callback ed-text-changed(string);
+    callback ed-copy-all();
+    callback ed-copy-selection(int, int);
+    callback ed-save();
+    callback ed-export(string);
+    callback ed-undo();
+    callback ed-redo();
+    callback ed-search-next();
+    callback ed-replace-one();
+    callback ed-replace-all();
+    callback ed-select-segment(int);
+    callback hist-search(string);
+    callback hist-open(int);
+    callback hist-export(int, string);
+    callback hist-delete(int);
+    callback mdl-download(int);
+    callback mdl-cancel(int);
+    callback mdl-remove(int);
+    callback mdl-verify(int);
+    callback mdl-open-dir();
+    callback lang-toggle(int);
+    callback as-select-device(int);
+    callback as-refresh();
+    callback as-test-level(bool);
+    callback perf-reset();
+    callback set-change();
+    callback db-backup();
+    callback db-restore();
+    callback db-delete-all();
+    callback open-url(string);
+    callback tray-show();
+    callback tray-toggle-live();
+    callback quit();
+}

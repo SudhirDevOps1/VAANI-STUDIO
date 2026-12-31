@@ -1,0 +1,74 @@
+import { Store, HistoryItem } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, IconTile, Badge, Btn, Field, EmptyState, PageHeader } from "../components/widgets.slint";
+
+export component HistoryPage inherits VerticalLayout {
+    spacing: 14px;
+    PageHeader {
+        title: "Transcription History";
+        subtitle: "Every transcript is stored in a local SQLite database. Nothing is uploaded.";
+        Field {
+            text: Store.hist-query;
+            placeholder: "Search transcripts…";
+            icon: Ic.search;
+            has-icon: true;
+            preferred-width: 320px;
+            edited(t) => { Store.hist-search(t); }
+        }
+    }
+    Card {
+        vertical-stretch: 1;
+        clip: true;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 24px; padding: 0;
+                Text { text: Store.hist-summary; font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if Store.hist-items.length == 0: EmptyState {
+                title: Store.hist-query == "" ? "No transcriptions yet" : "No matches";
+                description: Store.hist-query == "" ? "Record with Live Voice Typing or transcribe an audio file — results are saved here automatically." : "Try a different search term.";
+                icon: Ic.history;
+            }
+            Flickable {
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    padding: 0;
+                    spacing: 6px;
+                    for h in Store.hist-items: Rectangle {
+                        height: 64px;
+                        border-radius: 10px;
+                        background: row.has-hover ? Theme.bg-hover : #0b1130;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        animate background { duration: 120ms; }
+                        row := TouchArea { mouse-cursor: pointer; clicked => { Store.hist-open(h.id); } }
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 10px; padding-top: 10px; padding-bottom: 10px;
+                            spacing: 12px;
+                            IconTile { icon: h.kind == 1 ? Ic.music : Ic.mic; gradient: h.kind == 1 ? Theme.grad-blue : Theme.grad-green; size: 36px; icon-size: 18px; y: (parent.height - self.height) / 2; }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 3px;
+                                Text { text: h.name; font-family: Theme.font; font-size: 14px; font-weight: 600; color: white; overflow: elide; }
+                                Text { text: h.date + "  •  " + h.words + " words  •  " + h.duration; font-family: Theme.font; font-size: 12px; color: Theme.text-3; overflow: elide; }
+                            }
+                            Badge { text: h.lang; kind: "blue"; y: (parent.height - self.height) / 2; }
+                            Btn { text: "Export"; kind: "secondary"; btn-height: 30px; enabled: h.id >= 0; clicked => { Store.hist-export(h.id, "txt"); } y: (parent.height - self.height) / 2; }
+                            Rectangle {
+                                width: 30px; height: 30px; border-radius: 6px;
+                                background: del.has-hover ? #3a1a2a : transparent;
+                                y: (parent.height - self.height) / 2;
+                                del := TouchArea { mouse-cursor: pointer; clicked => { Store.hist-delete(h.id); } }
+                                Image { source: Ic.trash; width: 14px; height: 14px; colorize: Theme.danger; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

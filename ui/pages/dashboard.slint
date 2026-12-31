@@ -1,0 +1,509 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, IconTile, Badge, Bar, EmptyState, Btn } from "../components/widgets.slint";
+
+// Small square icon tile with a soft coloured glow behind it (KPI cards).
+component KpiIcon inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint;
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: root.tint.with-alpha(0.18);
+    border-width: 1px;
+    border-color: root.tint.with-alpha(0.45);
+    Image { source: root.icon; width: 28px; height: 28px; colorize: root.tint; }
+}
+
+// KPI card frame: icon, label (+ optional badge), big value with trend, and a bottom visual slot.
+component KpiCard inherits Card {
+    in property <string> label;
+    in property <string> value;
+    in property <string> trend;
+    in property <string> badge;
+    in property <string> badge-kind: "success";
+    in property <image> icon;
+    in property <color> tint;
+    in property <brush> surface: Theme.grad-card;
+    background: root.surface;
+    min-width: 250px;
+    HorizontalLayout {
+        padding: 14px;
+        padding-bottom: 10px;
+        spacing: 14px;
+        KpiIcon { icon: root.icon; tint: root.tint; y: 2px; }
+        VerticalLayout {
+            spacing: 3px;
+            alignment: start;
+            HorizontalLayout {
+                padding: 0; spacing: 8px; alignment: start;
+                Text { text: root.label; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+                if root.badge != "": Badge { text: root.badge; kind: root.badge-kind; }
+            }
+            HorizontalLayout {
+                padding: 0; spacing: 8px; alignment: start;
+                Text { text: root.value; font-family: Theme.font; font-size: 23px; font-weight: 700; color: white; vertical-alignment: center; }
+                if root.trend != "": Text {
+                    text: root.trend; font-family: Theme.font; font-size: 12px; font-weight: 600; color: Theme.success;
+                    vertical-alignment: bottom;
+                }
+            }
+            VerticalLayout { vertical-stretch: 1; }
+            // bottom visual slot
+            Rectangle {
+                min-height: 30px;
+                max-height: 30px;
+                clip: true;
+                @children
+            }
+        }
+    }
+}
+
+component StatusRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <float> value;
+    height: 26px; padding: 0; spacing: 12px;
+    Text { text: root.label; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+    Rectangle { horizontal-stretch: 1; }
+    Bar { value: root.value; fill: Theme.grad-cyan; y: (parent.height - self.height) / 2; width: 130px; }
+    Text { text: round(root.value * 100) + "%"; font-family: Theme.font; font-size: 13px; color: Theme.text-1; vertical-alignment: center; }
+}
+
+export component Dashboard inherits VerticalLayout {
+    spacing: 16px;
+    // ---------- KPI row ----------
+    FlexboxLayout {
+        spacing: 16px;
+        flex-wrap: wrap;
+        height: 136px;
+        // Language
+        KpiCard {
+            label: "Language";
+            value: Store.has-records ? Store.kpi-lang : "—";
+            badge: Store.kpi-lang-auto ? "Auto Detected" : "";
+            icon: Ic.mic;
+            tint: #38bdf8;
+            horizontal-stretch: 1;
+            // live waveform strip
+            HorizontalLayout {
+                padding: 0; padding-top: 6px; spacing: 3px; alignment: start;
+                for lvl[i] in Store.live-bars: Rectangle {
+                    width: 5px;
+                    y: (parent.height - self.height) / 2;
+                    height: 4px + 24px * clamp(lvl, 0, 1);
+                    border-radius: 2px;
+                    background: i < 16 ? Theme.cyan : Theme.blue;
+                    animate height { duration: 80ms; }
+                }
+            }
+        }
+        // Total transcriptions
+        KpiCard {
+            label: "Total Transcriptions";
+            value: Store.kpi-total;
+            trend: Store.kpi-total-trend;
+            icon: Ic.file-text;
+            tint: #c084fc;
+            surface: Theme.grad-card-purple;
+            horizontal-stretch: 1;
+            // last 7 days bar chart
+            HorizontalLayout {
+                padding: 0; spacing: 4px; alignment: end;
+                property <float> peak: max(1, max(Store.kpi-days[0], max(Store.kpi-days[1], max(Store.kpi-days[2], max(Store.kpi-days[3], max(Store.kpi-days[4], max(Store.kpi-days[5], Store.kpi-days[6])))))));
+                for c in Store.kpi-days: Rectangle {
+                    width: 16px;
+                    height: 3px + 31px * clamp(c / parent.peak, 0, 1);
+                    border-radius: 2px;
+                    background: #4c3a95;
+                }
+            }
+        }
+        // Audio processed
+        KpiCard {
+            label: "Audio Processed";
+            value: Store.kpi-audio;
+            trend: Store.kpi-audio-trend;
+            icon: Ic.database;
+            tint: #60a5fa;
+            horizontal-stretch: 1;
+            Bar {
+                value: Store.kpi-audio-week-frac;
+                fill: Theme.grad-purple;
+                y: 12px;
+                width: parent.width;
+            }
+        }
+        // Average speed
+        KpiCard {
+            label: "Avg Speed";
+            value: Store.kpi-wpm;
+            icon: Ic.zap;
+            tint: #fbbf24;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                padding: 0; spacing: 3px; alignment: end;
+                property <float> peak: max(1, max(Store.kpi-wpm-history[0], max(Store.kpi-wpm-history[1], max(Store.kpi-wpm-history[2], max(Store.kpi-wpm-history[3], max(Store.kpi-wpm-history[4], max(Store.kpi-wpm-history[5], Store.kpi-wpm-history[6])))))));
+                for w in Store.kpi-wpm-history: Rectangle {
+                    width: 9px;
+                    height: 3px + 31px * clamp(w / parent.peak, 0, 1);
+                    border-radius: 2px;
+                    background: #4c3a95;
+                }
+            }
+        }
+    }
+
+    // ---------- Main area ----------
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        // Left column
+        VerticalLayout {
+            spacing: 16px;
+            horizontal-stretch: 1;
+            // Live voice typing card
+            Card {
+                min-height: 380px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 14px;
+                    // header
+                    HorizontalLayout {
+                        height: 32px;
+                        padding: 0;
+                        spacing: 12px;
+                        CardTitle { icon: Ic.mic; title: "Live Voice Typing"; icon-gradient: Theme.grad-blue-diag; }
+                        Rectangle { horizontal-stretch: 1; }
+                        if Store.live-state == "recording": Badge { text: "Recording..."; kind: "success"; }
+                        if Store.live-state == "paused": Badge { text: "Paused"; kind: "warning"; }
+                        if Store.live-state == "loading": Badge { text: "Loading model..."; kind: "blue"; }
+                        if Store.live-state == "idle": Badge { text: "Idle"; kind: "muted"; }
+                        Text {
+                            text: Store.live-timer;
+                            font-family: Theme.font; font-size: 16px; font-weight: 600; color: Theme.text-1;
+                            vertical-alignment: center;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        // Left: visualiser + controls
+                        VerticalLayout {
+                            width: 262px;
+                            horizontal-stretch: 0;
+                            alignment: start;
+                            spacing: 10px;
+                            Rectangle {
+                                // microphone ring
+                                width: 176px;
+                                height: 176px;
+                                border-radius: 88px;
+                                background: @radial-gradient(circle, #0d1438 0%, #0a0f2b 70%);
+                                border-width: 7px;
+                                border-color: Store.live-state == "recording"
+                                    ? @linear-gradient(135deg, #22d3ee 0%, #8b5cf6 100%)
+                                    : #1f2a5e;
+                                animate border-color { duration: 200ms; }
+                                x: 20px;
+                                // level glow
+                                Rectangle {
+                                    width: 120px + 40px * Store.live-level;
+                                    height: self.width;
+                                    border-radius: self.width / 2;
+                                    background: @radial-gradient(circle, #2f7cf680 0%, transparent 70%);
+                                    opacity: Store.live-state == "recording" ? 0.6 + 0.4 * Store.live-level : 0;
+                                }
+                                Image { source: Ic.mic; width: 68px; height: 68px; colorize: white; }
+                            }
+                            // level bars
+                            HorizontalLayout {
+                                height: 54px;
+                                padding-left: 20px; padding-right: 20px; padding-top: 0; padding-bottom: 0;
+                                spacing: 3px;
+                                for lvl[i] in Store.live-bars: Rectangle {
+                                    width: 5px;
+                                    y: parent.height - self.height;
+                                    height: 4px + 44px * clamp(lvl, 0, 1);
+                                    border-radius: 2px;
+                                    background: (Store.live-state == "recording" ? Theme.success : #2a3a7a);
+                                    opacity: i >= 20 && Store.live-state == "recording" ? 0.6 : 1;
+                                    animate height { duration: 80ms; }
+                                }
+                            }
+                            // controls
+                            HorizontalLayout {
+                                height: 36px;
+                                padding: 0;
+                                spacing: 8px;
+                                Btn {
+                                    min-width: 70px;
+                                    text: Store.live-state == "recording" ? "Pause" : Store.live-state == "paused" ? "Resume" : "Start";
+                                    kind: "primary";
+                                    show-icon: true;
+                                    icon: Store.live-state == "recording" ? Ic.pause : Ic.mic;
+                                    enabled: Store.live-state != "loading";
+                                    clicked => { if Store.live-state == "idle" { Store.live-start(); } else { Store.live-pause-resume(); } }
+                                }
+                                Btn {
+                                    min-width: 70px;
+                                    text: "Stop";
+                                    kind: "danger";
+                                    show-icon: true;
+                                    icon: Ic.square;
+                                    enabled: Store.live-state == "recording" || Store.live-state == "paused";
+                                    clicked => { Store.live-stop(); }
+                                }
+                                Btn {
+                                    min-width: 70px;
+                                    text: "Clear";
+                                    kind: "secondary";
+                                    show-icon: true;
+                                    icon: Ic.x;
+                                    enabled: Store.live-state == "idle";
+                                    clicked => { Store.live-clear(); }
+                                }
+                            }
+                        }
+                        // Right: transcript panel
+                        VerticalLayout {
+                            spacing: 10px;
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-radius: Theme.radius;
+                                background: @linear-gradient(160deg, #0b1130 0%, #090e28 100%);
+                                border-width: 1px;
+                                border-color: Theme.line-strong;
+                                clip: true;
+                                if Store.live-final == "" && Store.live-partial == "": Text {
+                                    text: Store.live-state == "recording" ? "Listening — start speaking and your words appear here." : "Press Start and speak. Transcript appears in real time, fully offline.";
+                                    font-family: Theme.font; font-size: 14px; color: Theme.text-3;
+                                    wrap: word-wrap;
+                                    x: 20px; y: 18px; width: parent.width - 40px;
+                                }
+                                VerticalLayout {
+                                    padding: 18px;
+                                    spacing: 4px;
+                                    alignment: start;
+                                    if Store.live-final != "": Text {
+                                        text: Store.live-final;
+                                        font-family: Theme.font; font-size: 18px; color: white;
+                                        wrap: word-wrap;
+                                    }
+                                    if Store.live-partial != "": Text {
+                                        text: Store.live-partial;
+                                        font-family: Theme.font; font-size: 18px; color: #7cb4ff;
+                                        wrap: word-wrap;
+                                    }
+                                    VerticalLayout { vertical-stretch: 1; }
+                                }
+                            }
+                            // status line + actions
+                            HorizontalLayout {
+                                height: 32px;
+                                padding: 0;
+                                spacing: 8px;
+                                Image { source: Store.live-note == "" ? Ic.shield-check : Ic.check; width: 15px; height: 15px; colorize: Theme.success; y: (parent.height - self.height) / 2; }
+                                Text {
+                                    text: Store.live-note == "" ? "All processing stays on this device" : Store.live-note;
+                                    font-family: Theme.font; font-size: 12px; color: Theme.text-2;
+                                    vertical-alignment: center; overflow: elide;
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Btn { text: "Copy";  kind: "secondary"; btn-height: 30px; enabled: Store.live-final != "" || Store.live-partial != ""; clicked => { Store.live-copy(); } }
+                                Btn { text: "Save";  kind: "secondary"; btn-height: 30px; enabled: Store.live-final != ""; clicked => { Store.live-save(); } }
+                            }
+                        }
+                    }
+                }
+            }
+            // Bottom row
+            HorizontalLayout {
+                spacing: 16px;
+                height: 214px;
+                // Drop zone
+                Card {
+                    horizontal-stretch: 1;
+                    background: Theme.grad-card;
+                    border-color: #27357a;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        CardTitle { icon: Ic.music; title: "Audio Transcription"; icon-gradient: Theme.grad-blue-diag; }
+                        Rectangle {
+                            vertical-stretch: 1;
+                            border-radius: Theme.radius-sm;
+                            border-width: 1px;
+                            border-color: #2b3a85;
+                            background: ta.has-hover ? #0f1740 : #0a1030;
+                            animate background { duration: 120ms; }
+                            ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Store.tx-browse(); }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Image { source: Ic.folder-open; width: 34px; height: 34px; colorize: #4f9cff; horizontal-alignment: center; }
+                                Text { text: "Drag & Drop Audio File Here"; font-family: Theme.font; font-size: 15px; font-weight: 600; color: Theme.text-1; horizontal-alignment: center; }
+                                Text { text: "or click to browse"; font-family: Theme.font; font-size: 12px; color: Theme.text-3; horizontal-alignment: center; }
+                                Text { text: "Supported: WAV, MP3, FLAC, OGG, M4A"; font-family: Theme.font; font-size: 11px; color: Theme.text-3; horizontal-alignment: center; }
+                            }
+                        }
+                    }
+                }
+                // Recent transcriptions
+                Card {
+                    width: 420px;
+                    horizontal-stretch: 0;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            height: 32px; padding: 0; spacing: 10px;
+                            CardTitle { icon: Ic.history; title: "Recent Transcriptions"; icon-gradient: Theme.grad-cyan; }
+                            Rectangle { horizontal-stretch: 1; }
+                            if Store.has-records: Rectangle {
+                                width: 70px; height: 32px;
+                                HorizontalLayout { padding: 0; spacing: 3px; alignment: end;
+                                    Text { text: "View All"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.blue-2; vertical-alignment: center; }
+                                    Image { source: Ic.chevron-right; width: 14px; height: 14px; colorize: Theme.blue-2; y: (parent.height - self.height) / 2; }
+                                }
+                                TouchArea { mouse-cursor: pointer; clicked => { Store.nav(4); } }
+                            }
+                        }
+                        if !Store.has-records: Text {
+                            text: "Your saved transcripts will appear here.";
+                            font-family: Theme.font; font-size: 12px; color: Theme.text-3;
+                            vertical-alignment: center; horizontal-alignment: center;
+                        }
+                        for item[i] in Store.recent: Rectangle {
+                            height: 42px;
+                            border-radius: 8px;
+                            background: row-ta.has-hover ? Theme.bg-hover : transparent;
+                            row-ta := TouchArea { mouse-cursor: pointer; clicked => { Store.hist-open(item.id); } }
+                            HorizontalLayout {
+                                padding-left: 6px; padding-right: 6px; padding-top: 0; padding-bottom: 0;
+                                spacing: 12px;
+                                IconTile { icon: item.kind == 1 ? Ic.music : Ic.mic; gradient: item.kind == 1 ? Theme.grad-blue : Theme.grad-green; size: 30px; icon-size: 15px; y: (parent.height - self.height) / 2; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text { text: item.name; font-family: Theme.font; font-size: 13px; font-weight: 500; color: Theme.text-1; overflow: elide; }
+                                    Text { text: item.date; font-family: Theme.font; font-size: 11px; color: Theme.text-3; }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Badge { text: item.duration; y: (parent.height - self.height) / 2; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Right column
+        VerticalLayout {
+            width: 372px;
+            horizontal-stretch: 0;
+            spacing: 16px;
+            // Languages
+            Card {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        height: 32px; padding: 0; spacing: 10px;
+                        CardTitle { icon: Ic.globe; title: "Supported Languages"; icon-gradient: Theme.grad-blue-diag; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Rectangle {
+                            width: 76px; height: 32px;
+                            HorizontalLayout { padding: 0; spacing: 3px; alignment: end;
+                                Text { text: "Manage"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.blue-2; vertical-alignment: center; }
+                                Image { source: Ic.chevron-right; width: 14px; height: 14px; colorize: Theme.blue-2; y: (parent.height - self.height) / 2; }
+                            }
+                            TouchArea { mouse-cursor: pointer; clicked => { Store.nav(6); } }
+                        }
+                    }
+                    FlexboxLayout {
+                        spacing: 8px;
+                        flex-wrap: wrap;
+                        for l in Store.languages: Rectangle {
+                            height: 36px;
+                            horizontal-stretch: 0;
+                            width: 104px;
+                            border-radius: 8px;
+                            background: l.installed ? Theme.grad-blue : #131b45;
+                            border-width: 1px;
+                            border-color: l.installed ? transparent : Theme.line-strong;
+                            HorizontalLayout {
+                                padding-left: 8px; padding-right: 8px; padding-top: 0; padding-bottom: 0;
+                                spacing: 4px;
+                                alignment: center;
+                                Text { text: l.name; font-family: Theme.font; font-size: 13px; font-weight: 600; color: l.installed ? white : Theme.text-2; vertical-alignment: center; }
+                                if l.installed: Image { source: Ic.check; width: 14px; height: 14px; colorize: white; }
+                            }
+                        }
+                    }
+                }
+            }
+            // System status
+            Card {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        height: 32px; padding: 0; spacing: 10px;
+                        CardTitle { icon: Ic.activity; title: "System Status"; icon-gradient: Theme.grad-cyan; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Rectangle {
+                            width: 70px; height: 32px;
+                            HorizontalLayout { padding: 0; spacing: 3px; alignment: end;
+                                Text { text: "Details"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.blue-2; vertical-alignment: center; }
+                                Image { source: Ic.chevron-right; width: 14px; height: 14px; colorize: Theme.blue-2; y: (parent.height - self.height) / 2; }
+                            }
+                            TouchArea { mouse-cursor: pointer; clicked => { Store.nav(8); } }
+                        }
+                    }
+                    StatusRow { label: "CPU Usage";    value: Store.sys-cpu; }
+                    StatusRow { label: "Memory Usage"; value: Store.sys-mem; }
+                    StatusRow { label: "Disk Usage";   value: Store.sys-disk; }
+                }
+            }
+            // Promo card
+            Rectangle {
+                vertical-stretch: 1;
+                min-height: 150px;
+                border-radius: Theme.radius;
+                background: @linear-gradient(120deg, #1a1248 0%, #1e1b5a 55%, #3b2a7a 100%);
+                border-width: 1px;
+                border-color: #6d4bd0;
+                clip: true;
+                Image {
+                    source: @image-url("../../assets/promo-art.svg");
+                    x: 10px; y: 0; width: 150px; height: parent.height;
+                    opacity: 0.9;
+                }
+                VerticalLayout {
+                    x: 150px;
+                    width: parent.width - 165px;
+                    y: 0; height: parent.height;
+                    padding: 16px;
+                    alignment: center;
+                    spacing: 6px;
+                    Text { text: "Vaani Studio"; font-family: Theme.font; font-size: 20px; font-weight: 700; color: white; horizontal-alignment: center; }
+                    Text { text: "Your Offline Voice Companion"; font-family: Theme.font; font-size: 12px; color: #d6d9f7; horizontal-alignment: center; }
+                    Rectangle {
+                        height: 32px;
+                        width: 150px;
+                        border-radius: 16px;
+                        background: #3b4bd8;
+                        border-width: 1px;
+                        border-color: #6f7ef5;
+                        HorizontalLayout { padding: 0; alignment: center; spacing: 4px;
+                            Text { text: "Explore More"; font-family: Theme.font; font-size: 12px; font-weight: 600; color: white; }
+                            Image { source: Ic.chevron-right; width: 14px; height: 14px; colorize: white; }
+                        }
+                        TouchArea { mouse-cursor: pointer; clicked => { Store.nav(9); } }
+                    }
+                }
+            }
+        }
+    }
+}

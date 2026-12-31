@@ -1,0 +1,47 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, Btn, Badge, PageHeader } from "../components/widgets.slint";
+
+export component AboutPage inherits VerticalLayout {
+    spacing: 14px;
+    PageHeader {
+        title: "About";
+        subtitle: "Vaani Studio — premium offline speech recognition for Windows.";
+    }
+    Card {
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            HorizontalLayout {
+                padding: 0; spacing: 16px; height: 96px;
+                Image { source: Ic.logo; width: 84px; height: 84px; }
+                VerticalLayout {
+                    alignment: center; spacing: 4px;
+                    Text { text: "Vaani Studio"; font-family: Theme.font; font-size: 28px; font-weight: 700; color: white; }
+                    Text { text: "Offline AI Speech to Text  •  Version " + Store.app-version; font-family: Theme.font; font-size: 13px; color: Theme.text-2; }
+                    HorizontalLayout { padding: 0; spacing: 8px; alignment: start;
+                        Badge { text: "100% Offline"; kind: "success"; }
+                        Badge { text: "Privacy First"; kind: "blue"; }
+                        Badge { text: "No Account"; kind: "purple"; }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.line; }
+            Text { text: "Speech engine"; font-family: Theme.font; font-size: 14px; font-weight: 600; color: white; }
+            Text {
+                text: "Recognition is performed by TinyASR (dkaraush/tinyasr, Apache-2.0) — quantised INT4 Zipformer models running entirely on your CPU. Language identification uses TinyLID and voice activity detection uses Silero VAD, both bundled inside the TinyASR library.";
+                font-family: Theme.font; font-size: 13px; color: Theme.text-2; wrap: word-wrap;
+            }
+            HorizontalLayout { padding: 0; spacing: 8px;
+                Btn { text: "TinyASR on GitHub"; kind: "secondary"; show-icon: true; icon: Ic.external-link; clicked => { Store.open-url("https://github.com/dkaraush/tinyasr"); } }
+                Btn { text: "Model Benchmark"; kind: "secondary"; show-icon: true; icon: Ic.external-link; clicked => { Store.open-url("https://dkaraush.github.io/tinyasr/benchmark.html"); } }
+            }
+            Rectangle { height: 1px; background: Theme.line; }
+            Text { text: "What is not supported (by design)"; font-family: Theme.font; font-size: 14px; font-weight: 600; color: white; }
+            Text {
+                text: "• No cloud speech, no account, no telemetry.\n• Languages only work once their TinyASR model file is installed — nothing is advertised that the engine cannot do.\n• Bhojpuri is not offered: it is not a TinyASR model language and no accuracy claim is made for it.\n• Drag & drop from Explorer is available on Windows 10/11; on other platforms use the file browser.\n• A system tray icon is not implemented.";
+                font-family: Theme.font; font-size: 13px; color: Theme.text-2; wrap: word-wrap;
+            }
+        }
+    }
+}

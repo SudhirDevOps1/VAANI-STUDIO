@@ -1,0 +1,110 @@
+// Vaani Studio design tokens — derived from the supplied UI reference.
+// Spacing follows an 8px grid; colours are navy/blue with electric-blue and purple accents.
+export global Theme {
+    // Backgrounds
+    out property <color> bg-deep: #05081c;
+    out property <color> bg-navy: #0a0f28;
+    out property <color> bg-card: #0c1230;
+    out property <color> bg-card-2: #0f1638;
+    out property <color> bg-sidebar: #080c21;
+    out property <color> bg-input: #070b22;
+    out property <color> bg-hover: #141c44;
+    out property <color> line: #1b2350;
+    out property <color> line-strong: #263064;
+
+    // Accents
+    out property <color> blue: #2f7cf6;
+    out property <color> blue-2: #5aa2ff;
+    out property <color> purple: #8b5cf6;
+    out property <color> purple-2: #a78bfa;
+    out property <color> cyan: #22d3ee;
+    out property <color> success: #34d399;
+    out property <color> danger: #ef4444;
+    out property <color> warning: #f59e0b;
+
+    // Text
+    out property <color> text-1: #ffffff;
+    out property <color> text-2: #aab3d2;
+    out property <color> text-3: #66719a;
+
+    // Gradients
+    out property <brush> grad-blue: @linear-gradient(90deg, #1b6ff2 0%, #4f9cff 100%);
+    out property <brush> grad-blue-diag: @linear-gradient(135deg, #1b6ff2 0%, #7c5cff 100%);
+    out property <brush> grad-purple: @linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%);
+    out property <brush> grad-cyan: @linear-gradient(90deg, #22d3ee 0%, #2f7cf6 100%);
+    out property <brush> grad-amber: @linear-gradient(90deg, #f59e0b 0%, #f97316 100%);
+    out property <brush> grad-green: @linear-gradient(90deg, #10b981 0%, #34d399 100%);
+    out property <brush> grad-red: @linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+    out property <brush> grad-card: @linear-gradient(160deg, #0e1536 0%, #0a102b 100%);
+    out property <brush> grad-card-blue: @linear-gradient(160deg, #0d1a45 0%, #0a102b 100%);
+    out property <brush> grad-card-purple: @linear-gradient(160deg, #171442 0%, #0b1030 100%);
+    out property <brush> grad-page: @linear-gradient(180deg, #060a20 0%, #05081c 100%);
+
+    // Typography
+    out property <string> font: "Segoe UI";
+    out property <length> radius: 12px;
+    out property <length> radius-sm: 8px;
+    out property <length> radius-lg: 16px;
+}
+
+// Icon set (Lucide, ISC licence — see assets/icons/LICENSE). All glyphs are white and tinted with `colorize`.
+export global Ic {
+    out property <image> house: @image-url("../../assets/icons/house.svg");
+    out property <image> mic: @image-url("../../assets/icons/mic.svg");
+    out property <image> music: @image-url("../../assets/icons/music.svg");
+    out property <image> file-pen: @image-url("../../assets/icons/file-pen.svg");
+    out property <image> history: @image-url("../../assets/icons/history.svg");
+    out property <image> box: @image-url("../../assets/icons/box.svg");
+    out property <image> languages: @image-url("../../assets/icons/languages.svg");
+    out property <image> settings-2: @image-url("../../assets/icons/settings-2.svg");
+    out property <image> activity: @image-url("../../assets/icons/chart-no-axes-column.svg");
+    out property <image> info: @image-url("../../assets/icons/info.svg");
+    out property <image> bell: @image-url("../../assets/icons/bell.svg");
+    out property <image> cog: @image-url("../../assets/icons/cog.svg");
+    out property <image> moon: @image-url("../../assets/icons/moon.svg");
+    out property <image> zap: @image-url("../../assets/icons/zap.svg");
+    out property <image> globe: @image-url("../../assets/icons/globe.svg");
+    out property <image> database: @image-url("../../assets/icons/database.svg");
+    out property <image> file-text: @image-url("../../assets/icons/file-text.svg");
+    out property <image> folder-open: @image-url("../../assets/icons/folder-open.svg");
+    out property <image> copy: @image-url("../../assets/icons/copy.svg");
+    out property <image> save: @image-url("../../assets/icons/save.svg");
+    out property <image> download: @image-url("../../assets/icons/download.svg");
+    out property <image> trash: @image-url("../../assets/icons/trash-2.svg");
+    out property <image> search: @image-url("../../assets/icons/search.svg");
+    out property <image> replace: @image-url("../../assets/icons/replace.svg");
+    out property <image> undo: @image-url("../../assets/icons/undo-2.svg");
+    out property <image> redo: @image-url("../../assets/icons/redo-2.svg");
+    out property <image> play: @image-url("../../assets/icons/play.svg");
+    out property <image> pause: @image-url("../../assets/icons/pause.svg");
+    out property <image> square: @image-url("../../assets/icons/square.svg");
+    out property <image> x: @image-url("../../assets/icons/x.svg");
+    out property <image> check: @image-url("../../assets/icons/check.svg");
+    out property <image> upload: @image-url("../../assets/icons/upload.svg");
+    out property <image> chevron-right: @image-url("../../assets/icons/chevron-right.svg");
+    out property <image> plus: @image-url("../../assets/icons/plus.svg");
+    out property <image> file-audio: @image-url("../../assets/icons/file-audio.svg");
+    out property <image> crown: @image-url("../../assets/icons/crown.svg");
+    out property <image> radio: @image-url("../../assets/icons/radio.svg");
+    out property <image> cpu: @image-url("../../assets/icons/cpu.svg");
+    out property <image> hard-drive: @image-url("../../assets/icons/hard-drive.svg");
+    out property <image> wifi-off: @image-url("../../assets/icons/wifi-off.svg");
+    out property <image> square-pen: @image-url("../../assets/icons/square-pen.svg");
+    out property <image> clipboard: @image-url("../../assets/icons/clipboard-list.svg");
+    out property <image> circle-play: @image-url("../../assets/icons/circle-play.svg");
+    out property <image> refresh: @image-url("../../assets/icons/refresh-cw.svg");
+    out property <image> external-link: @image-url("../../assets/icons/external-link.svg");
+    out property <image> archive: @image-url("../../assets/icons/archive.svg");
+    out property <image> archive-restore: @image-url("../../assets/icons/archive-restore.svg");
+    out property <image> shield-check: @image-url("../../assets/icons/shield-check.svg");
+    out property <image> sparkles: @image-url("../../assets/icons/sparkles.svg");
+    out property <image> list-music: @image-url("../../assets/icons/list-music.svg");
+    out property <image> wand: @image-url("../../assets/icons/wand-2.svg");
+    out property <image> rotate-ccw: @image-url("../../assets/icons/rotate-ccw.svg");
+    out property <image> timer: @image-url("../../assets/icons/timer.svg");
+    out property <image> gauge: @image-url("../../assets/icons/gauge.svg");
+    out property <image> file-down: @image-url("../../assets/icons/file-down.svg");
+    out property <image> circle-stop: @image-url("../../assets/icons/circle-stop.svg");
+    out property <image> scan: @image-url("../../assets/icons/scan-line.svg");
+    out property <image> logo: @image-url("../../assets/logo.svg");
+}

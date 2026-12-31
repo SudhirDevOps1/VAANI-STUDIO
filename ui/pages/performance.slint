@@ -1,0 +1,105 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, IconTile, Bar, Btn, PageHeader, Badge } from "../components/widgets.slint";
+
+component Metric inherits Card {
+    in property <string> label;
+    in property <string> value;
+    in property <image> icon;
+    in property <color> tint;
+    in property <float> frac;
+    horizontal-stretch: 1;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+        HorizontalLayout { padding: 0; spacing: 10px;
+            IconTile { icon: root.icon; size: 34px; icon-size: 17px; y: 0; background: root.tint.with-alpha(0.18); }
+            VerticalLayout { alignment: center; spacing: 1px;
+                Text { text: root.label; font-family: Theme.font; font-size: 12px; color: Theme.text-2; }
+                Text { text: root.value; font-family: Theme.font; font-size: 20px; font-weight: 700; color: white; }
+            }
+        }
+        Bar { value: root.frac; fill: root.tint; }
+    }
+}
+
+export component PerformancePage inherits VerticalLayout {
+    spacing: 14px;
+    PageHeader {
+        title: "Performance Monitor";
+        subtitle: "Live measurements from this process — CPU, memory and recognition speed. No synthetic numbers.";
+        Btn { text: "Reset Peak"; kind: "secondary"; show-icon: true; icon: Ic.rotate-ccw; clicked => { Store.perf-reset(); } }
+    }
+    HorizontalLayout {
+        height: 110px;
+        spacing: 14px;
+        Metric { label: "System CPU"; value: round(Store.perf-cpu * 100) + "%"; icon: Ic.cpu; tint: #38bdf8; frac: Store.perf-cpu; }
+        Metric { label: "System Memory"; value: round(Store.perf-mem * 100) + "%"; icon: Ic.database; tint: #60a5fa; frac: Store.perf-mem; }
+        Metric { label: "Vaani CPU"; value: Store.perf-app-cpu; icon: Ic.activity; tint: #a78bfa; }
+        Metric { label: "Vaani Memory"; value: Store.perf-app-mem; icon: Ic.box; tint: #34d399; }
+    }
+    HorizontalLayout {
+        height: 92px;
+        spacing: 14px;
+        Card {
+            horizontal-stretch: 1;
+            HorizontalLayout { padding: 14px; spacing: 12px;
+                CardTitle { icon: Ic.timer; title: "Recognition Speed"; icon-gradient: Theme.grad-blue-diag; }
+                VerticalLayout { alignment: center; spacing: 2px;
+                    Text { text: Store.perf-rtf == "—" ? "—" : Store.perf-rtf + "× real time"; font-family: Theme.font; font-size: 18px; font-weight: 700; color: white; }
+                    Text { text: "audio seconds processed per second (last job)"; font-family: Theme.font; font-size: 11px; color: Theme.text-3; }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            HorizontalLayout { padding: 14px; spacing: 12px;
+                CardTitle { icon: Ic.cpu; title: "Inference Threads"; icon-gradient: Theme.grad-purple; }
+                VerticalLayout { alignment: center; spacing: 2px;
+                    Text { text: Store.perf-threads; font-family: Theme.font; font-size: 18px; font-weight: 700; color: white; }
+                    Text { text: "used by TinyASR (configured in Settings)"; font-family: Theme.font; font-size: 11px; color: Theme.text-3; }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            HorizontalLayout { padding: 14px; spacing: 12px;
+                CardTitle { icon: Ic.gauge; title: "Session Uptime"; icon-gradient: Theme.grad-green; }
+                VerticalLayout { alignment: center; spacing: 2px;
+                    Text { text: Store.perf-uptime; font-family: Theme.font; font-size: 18px; font-weight: 700; color: white; }
+                    Text { text: "since the application started"; font-family: Theme.font; font-size: 11px; color: Theme.text-3; }
+                }
+            }
+        }
+    }
+    Card {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            HorizontalLayout { height: 30px; padding: 0; spacing: 10px;
+                CardTitle { icon: Ic.activity; title: "Process CPU — last 60 seconds"; icon-gradient: Theme.grad-cyan; }
+                Rectangle { horizontal-stretch: 1; }
+                Badge { text: "Sampling every second"; kind: "muted"; }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                background: #0a1030;
+                border-radius: 8px;
+                clip: true;
+                HorizontalLayout {
+                    x: 10px; width: parent.width - 20px; height: parent.height - 20px; y: 10px; padding: 0; spacing: 3px;
+                    for v in Store.perf-history: Rectangle {
+                        y: parent.height - self.height;
+                        height: max(2px, parent.height * clamp(v, 0, 1));
+                        width: 6px;
+                        border-radius: 2px;
+                        background: v > 0.8 ? Theme.danger : v > 0.5 ? Theme.warning : Theme.blue-2;
+                        animate height { duration: 300ms; }
+                    }
+                }
+            }
+            Text { text: "Measurements come from the operating system's process counters and are refreshed once per second."; font-family: Theme.font; font-size: 11px; color: Theme.text-3; }
+        }
+    }
+}

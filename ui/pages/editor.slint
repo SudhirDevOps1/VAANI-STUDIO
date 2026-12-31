@@ -1,0 +1,130 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, Badge, Bar, Btn, Field, EmptyState } from "../components/widgets.slint";
+
+// Professional transcript editor: editable text, search & replace, undo/redo, copy, save, export.
+export component EditorPage inherits VerticalLayout {
+    spacing: 14px;
+    // header
+    HorizontalLayout {
+        height: 52px;
+        padding: 0;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: Store.ed-title; font-family: Theme.font; font-size: 20px; font-weight: 700; color: white; overflow: elide; }
+            Text { text: Store.ed-meta; font-family: Theme.font; font-size: 12px; color: Theme.text-3; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if Store.ed-dirty: Badge { text: "Unsaved changes"; kind: "warning"; }
+        Btn { text: "Undo"; kind: "secondary"; show-icon: true; icon: Ic.undo; enabled: Store.ed-can-undo; clicked => { Store.ed-undo(); } }
+        Btn { text: "Redo"; kind: "secondary"; show-icon: true; icon: Ic.redo; enabled: Store.ed-can-redo; clicked => { Store.ed-redo(); } }
+        Btn { text: "Save"; kind: "primary"; show-icon: true; icon: Ic.save; enabled: Store.ed-record-id >= 0 && Store.ed-dirty; clicked => { Store.ed-save(); } }
+    }
+    // search & replace bar
+    Card {
+        height: 54px;
+        HorizontalLayout {
+            padding-left: 12px; padding-right: 12px; padding-top: 9px; padding-bottom: 9px;
+            spacing: 8px;
+            Field {
+                text: Store.ed-search;
+                placeholder: "Find";
+                icon: Ic.search;
+                has-icon: true;
+                preferred-width: 220px;
+                edited(t) => { Store.ed-search = t; }
+                accepted(t) => { Store.ed-search-next(); }
+            }
+            Btn { text: "Find Next"; kind: "secondary"; enabled: Store.ed-search != ""; clicked => { Store.ed-search-next(); } }
+            Field {
+                text: Store.ed-replace;
+                placeholder: "Replace with";
+                icon: Ic.replace;
+                has-icon: true;
+                preferred-width: 200px;
+                edited(t) => { Store.ed-replace = t; }
+            }
+            Btn { text: "Replace"; kind: "secondary"; enabled: Store.ed-search != ""; clicked => { Store.ed-replace-one(); } }
+            Btn { text: "Replace All"; kind: "secondary"; enabled: Store.ed-search != ""; clicked => { Store.ed-replace-all(); } }
+            Rectangle { horizontal-stretch: 1; }
+            Text { text: Store.ed-match-info; font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        vertical-stretch: 1;
+        // segments with timestamps
+        Card {
+            width: 250px;
+            horizontal-stretch: 0;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text { text: "Segments"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.text-2; }
+                if Store.ed-segments.length == 0: Text {
+                    text: "Timestamped segments appear here for transcripts produced from audio files.";
+                    font-family: Theme.font; font-size: 12px; color: Theme.text-3; wrap: word-wrap;
+                }
+                Flickable {
+                    content-height: seg-layout.preferred-height;
+                    seg-layout := VerticalLayout {
+                        padding: 0;
+                        spacing: 4px;
+                        for s[i] in Store.ed-segments: Rectangle {
+                            height: 32px;
+                            border-radius: 6px;
+                            background: seg.has-hover ? Theme.bg-hover : #0b1130;
+                            seg := TouchArea { mouse-cursor: pointer; clicked => { Store.ed-select-segment(i); } }
+                            Text { text: s; font-family: Theme.font; font-size: 12px; color: Theme.blue-2; x: 10px; vertical-alignment: center; }
+                        }
+                    }
+                }
+            }
+        }
+        // editable text
+        Card {
+            horizontal-stretch: 1;
+            clip: true;
+            if Store.ed-record-id < 0 && Store.ed-text == "": EmptyState {
+                title: "No transcript open";
+                description: "Open a record from History, or save a live session — then edit, search and export it here.";
+                icon: Ic.square-pen;
+                Btn { text: "Open History"; kind: "primary"; clicked => { Store.nav(4); } }
+            }
+            editor := Field {
+                text: Store.ed-text;
+                multi-line: true;
+                edited(t) => { Store.ed-text-changed(t); }
+            }
+        }
+        // metadata + actions
+        VerticalLayout {
+            width: 280px;
+            horizontal-stretch: 0;
+            spacing: 14px;
+            Card {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    Text { text: "Details"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.text-2; }
+                    Text { text: Store.ed-meta; font-family: Theme.font; font-size: 12px; color: Theme.text-3; wrap: word-wrap; }
+                }
+            }
+            Card {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Actions"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.text-2; }
+                    Btn { text: "Copy All"; kind: "secondary"; show-icon: true; icon: Ic.copy; enabled: Store.ed-text != ""; clicked => { Store.ed-copy-all(); } }
+                    Btn { text: "Copy Selection"; kind: "secondary"; show-icon: true; icon: Ic.copy; enabled: Store.ed-text != ""; clicked => { Store.ed-copy-selection(min(editor.anchor-byte, editor.cursor-byte), max(editor.anchor-byte, editor.cursor-byte)); } }
+                    Text { text: "Export"; font-family: Theme.font; font-size: 13px; font-weight: 600; color: Theme.text-2; }
+                    Btn { text: "Plain Text (.txt)"; kind: "secondary"; enabled: Store.ed-record-id >= 0; clicked => { Store.ed-export("txt"); } }
+                    Btn { text: "Subtitles (.srt)"; kind: "secondary"; enabled: Store.ed-record-id >= 0; clicked => { Store.ed-export("srt"); } }
+                    Btn { text: "Words & timestamps (.json)"; kind: "secondary"; enabled: Store.ed-record-id >= 0; clicked => { Store.ed-export("json"); } }
+                }
+            }
+        }
+    }
+}

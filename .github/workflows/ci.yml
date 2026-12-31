@@ -1,0 +1,70 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release
+      - name: Unit tests
+        run: cargo test
+      - name: Download TinyASR test models
+        shell: bash
+        run: |
+          mkdir -p models-test && cd models-test
+          B=https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/models
+          for f in hi-mr-ur.tzf.gz en-ru-uk.tzf.gz silero_vad.onnx.gz tinylid.bin.gz; do curl -sL $B/$f | gunzip -c > ${f%.gz}; done
+      - name: TinyASR integration tests
+        run: cargo test --test asr_integration -- --nocapture
+        env:
+          VAANI_TEST_MODELS: ${{ github.workspace }}\models-test
+      - name: Headless UI render
+        run: |
+          New-Item -ItemType Directory -Force docs\screenshots | Out-Null
+          .\target\release\vaani-studio.exe --screenshot docs\screenshots\dashboard.png --page 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaani-studio-windows
+          path: |
+            target/release/vaani-studio.exe
+            docs/screenshots/dashboard.png
+      - name: Build installer
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\vaani-studio.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vaani-studio-installer
+          path: target/installer/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vaani-studio-installer
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: vaani-studio-windows
+          path: dist-bin
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Vaani Studio ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/*.exe
+            dist-bin/vaani-studio.exe

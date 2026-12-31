@@ -1,0 +1,160 @@
+import { Store } from "../store.slint";
+import { Theme, Ic } from "../themes/theme.slint";
+import { Card, CardTitle, IconTile, Badge, Bar, Btn, PageHeader, Select, Switch } from "../components/widgets.slint";
+
+export component LiveTyping inherits VerticalLayout {
+    spacing: 16px;
+    PageHeader {
+        title: "Live Voice Typing";
+        subtitle: "Speak into your microphone — text appears in real time, processed entirely on this device.";
+        HorizontalLayout { padding: 0; spacing: 8px; alignment: center;
+            Text { text: "Microphone"; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+        }
+        Select {
+            options: Store.live-devices;
+            index: Store.live-device-idx;
+            preferred-width: 260px;
+            selected(i) => { Store.live-select-device(i); }
+        }
+        HorizontalLayout { padding: 0; spacing: 8px; alignment: center;
+            Text { text: "Language"; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+        }
+        Select {
+            options: Store.live-langs;
+            index: Store.live-lang-idx;
+            enabled: !Store.live-auto-detect;
+            preferred-width: 170px;
+            selected(i) => { Store.live-select-lang(i); }
+        }
+        HorizontalLayout { padding: 0; spacing: 8px; alignment: center;
+            Text { text: "Auto detect"; font-family: Theme.font; font-size: 13px; color: Theme.text-2; vertical-alignment: center; }
+            Switch { checked: Store.live-auto-detect; toggled(v) => { Store.live-toggle-auto(v); } }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        // Visualiser card
+        Card {
+            width: 300px;
+            horizontal-stretch: 0;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                alignment: start;
+                Rectangle {
+                    // microphone ring
+                    width: 210px;
+                    height: 210px;
+                    border-radius: 105px;
+                    x: (parent.width - self.width) / 2;
+                    background: @radial-gradient(circle, #0d1438 0%, #0a0f2b 70%);
+                    border-width: 8px;
+                    border-color: Store.live-state == "recording"
+                        ? @linear-gradient(135deg, #22d3ee 0%, #8b5cf6 100%)
+                        : #1f2a5e;
+                    animate border-color { duration: 200ms; }
+                    Rectangle {
+                        width: 150px + 50px * Store.live-level;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: @radial-gradient(circle, #2f7cf6a0 0%, transparent 70%);
+                        opacity: Store.live-state == "recording" ? 0.5 + 0.5 * Store.live-level : 0;
+                    }
+                    Image { source: Ic.mic; width: 84px; height: 84px; colorize: white; }
+                    // recording indicator dot
+                    if Store.live-state == "recording": Rectangle {
+                        x: parent.width - 36px; y: 20px; width: 14px; height: 14px; border-radius: 7px; background: Theme.danger;
+                    }
+                }
+                // level bars
+                HorizontalLayout {
+                    height: 70px;
+                    padding-left: 4px; padding-right: 4px; padding-top: 0; padding-bottom: 0;
+                    spacing: 3px;
+                    for lvl in Store.live-bars: Rectangle {
+                        width: 6px;
+                        y: parent.height - self.height;
+                        height: 4px + 60px * clamp(lvl, 0, 1);
+                        border-radius: 2px;
+                        background: Store.live-state == "recording" ? Theme.success : #2a3a7a;
+                        animate height { duration: 80ms; }
+                    }
+                }
+                HorizontalLayout {
+                    padding: 0; spacing: 10px;
+                    Text { text: "Input level"; font-family: Theme.font; font-size: 12px; color: Theme.text-3; vertical-alignment: center; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text { text: round(Store.live-level * 100) + "%"; font-family: Theme.font; font-size: 12px; color: Theme.text-2; vertical-alignment: center; }
+                }
+                Bar { value: Store.live-level; fill: Store.live-state == "recording" ? Theme.grad-green : Theme.grad-cyan; }
+                VerticalLayout { vertical-stretch: 1; }
+                Text {
+                    text: Store.live-model-hint;
+                    font-family: Theme.font; font-size: 12px; color: Theme.text-3;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        // Transcript card
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+                HorizontalLayout {
+                    height: 34px; padding: 0; spacing: 12px;
+                    CardTitle { icon: Ic.square-pen; title: "Transcript"; icon-gradient: Theme.grad-purple; }
+                    Rectangle { horizontal-stretch: 1; }
+                    if Store.live-state == "recording": Badge { text: "Recording..."; kind: "success"; }
+                    if Store.live-state == "paused": Badge { text: "Paused"; kind: "warning"; }
+                    if Store.live-state == "loading": Badge { text: "Loading model..."; kind: "blue"; }
+                    if Store.live-state == "idle": Badge { text: "Idle"; kind: "muted"; }
+                    Text { text: Store.live-timer; font-family: Theme.font; font-size: 17px; font-weight: 600; color: white; vertical-alignment: center; }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.radius;
+                    background: @linear-gradient(160deg, #0b1130 0%, #090e28 100%);
+                    border-width: 1px;
+                    border-color: Theme.line-strong;
+                    clip: true;
+                    if Store.live-final == "" && Store.live-partial == "": Text {
+                        text: "Press Start and speak. Final text appears in white, the current sentence in blue.";
+                        font-family: Theme.font; font-size: 14px; color: Theme.text-3; wrap: word-wrap;
+                        x: 20px; y: 18px; width: parent.width - 40px;
+                    }
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 4px;
+                        alignment: start;
+                        if Store.live-final != "": Text { text: Store.live-final; font-family: Theme.font; font-size: 19px; color: white; wrap: word-wrap; }
+                        if Store.live-partial != "": Text { text: Store.live-partial; font-family: Theme.font; font-size: 19px; color: #7cb4ff; wrap: word-wrap; }
+                        VerticalLayout { vertical-stretch: 1; }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px; padding: 0; spacing: 8px;
+                    Btn {
+                        text: Store.live-state == "recording" ? "Pause" : Store.live-state == "paused" ? "Resume" : "Start Recording";
+                        kind: "primary"; show-icon: true;
+                        icon: Store.live-state == "recording" ? Ic.pause : Ic.mic;
+                        enabled: Store.live-state != "loading" && Store.live-devices.length > 0;
+                        clicked => { if Store.live-state == "idle" { Store.live-start(); } else { Store.live-pause-resume(); } }
+                    }
+                    Btn { text: "Stop"; kind: "danger"; show-icon: true; icon: Ic.square; enabled: Store.live-state == "recording" || Store.live-state == "paused"; clicked => { Store.live-stop(); } }
+                    Btn { text: "Clear"; kind: "secondary"; show-icon: true; icon: Ic.x; enabled: Store.live-state == "idle"; clicked => { Store.live-clear(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn { text: "Copy"; kind: "secondary"; show-icon: true; icon: Ic.copy; enabled: Store.live-final != "" || Store.live-partial != ""; clicked => { Store.live-copy(); } }
+                    Btn { text: "Save"; kind: "success"; show-icon: true; icon: Ic.save; enabled: Store.live-final != ""; clicked => { Store.live-save(); } }
+                }
+                HorizontalLayout {
+                    height: 20px; padding: 0; spacing: 8px;
+                    Image { source: Store.live-note == "" ? Ic.shield-check : Ic.check; width: 14px; height: 14px; colorize: Theme.success; y: (parent.height - self.height) / 2; }
+                    Text { text: Store.live-note == "" ? "Audio never leaves this computer — no cloud, no account." : Store.live-note; font-family: Theme.font; font-size: 12px; color: Theme.text-2; vertical-alignment: center; overflow: elide; }
+                }
+            }
+        }
+    }
+}

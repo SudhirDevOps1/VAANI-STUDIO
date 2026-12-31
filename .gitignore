@@ -1,0 +1,6 @@
+/target
+/models-test
+*.db
+*.db-wal
+*.db-shm
+core
