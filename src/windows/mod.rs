@@ -86,27 +86,31 @@ pub mod imp {
     }
 
     unsafe extern "system" fn subclass_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM, _id: usize, _ref: usize) -> LRESULT {
-        if msg == WM_DROPFILES {
-            let hdrop = wparam as *mut core::ffi::c_void;
-            let count = DragQueryFileW(hdrop, u32::MAX, std::ptr::null_mut(), 0);
-            let mut paths = Vec::with_capacity(count as usize);
-            for i in 0..count {
-                let len = DragQueryFileW(hdrop, i, std::ptr::null_mut(), 0);
-                let mut buf = vec![0u16; len as usize + 1];
-                let got = DragQueryFileW(hdrop, i, buf.as_mut_ptr(), buf.len() as u32);
-                if got > 0 {
-                    paths.push(PathBuf::from(std::ffi::OsString::from_wide(&buf[..got as usize])));
+        unsafe {
+
+            if msg == WM_DROPFILES {
+                let hdrop = wparam as *mut core::ffi::c_void;
+                let count = DragQueryFileW(hdrop, u32::MAX, std::ptr::null_mut(), 0);
+                let mut paths = Vec::with_capacity(count as usize);
+                for i in 0..count {
+                    let len = DragQueryFileW(hdrop, i, std::ptr::null_mut(), 0);
+                    let mut buf = vec![0u16; len as usize + 1];
+                    let got = DragQueryFileW(hdrop, i, buf.as_mut_ptr(), buf.len() as u32);
+                    if got > 0 {
+                        paths.push(PathBuf::from(std::ffi::OsString::from_wide(&buf[..got as usize])));
+                    }
                 }
-            }
-            DragFinish(hdrop);
-            if let Ok(mut h) = DROP_HANDLER.lock() {
-                if let Some(cb) = h.as_ref() {
-                    cb(paths);
+                DragFinish(hdrop);
+                if let Ok(mut h) = DROP_HANDLER.lock() {
+                    if let Some(cb) = h.as_ref() {
+                        cb(paths);
+                    }
                 }
+                return 0;
             }
-            return 0;
+            DefSubclassProc(hwnd, msg, wparam, lparam)
+
         }
-        DefSubclassProc(hwnd, msg, wparam, lparam)
     }
 
     /// Accept files dragged from Explorer onto `hwnd`. `on_drop` runs on the window's message thread.
