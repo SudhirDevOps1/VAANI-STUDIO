@@ -79,7 +79,7 @@ fn main() {
     #[cfg(windows)]
     {
         if let Some(hwnd) = hwnd_of(&ui) {
-            let result = windows::install_drop_target(
+            let result = vaani_studio::windows::install_drop_target(
                 hwnd,
                 Box::new(move |paths| {
                     let _ = slint::invoke_from_event_loop(move || {
@@ -111,7 +111,8 @@ fn main() {
 #[cfg(windows)]
 fn hwnd_of(ui: &AppWindow) -> Option<isize> {
     use raw_window_handle::HasWindowHandle;
-    let handle = ui.window().window_handle().window_handle().ok()?;
+    let window_handle = ui.window().window_handle();
+    let handle = window_handle.window_handle().ok()?;
     match handle.as_raw() {
         raw_window_handle::RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
         _ => None,
